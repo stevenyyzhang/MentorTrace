@@ -241,11 +241,12 @@ def main():
     for name in ['bundle','calls','settings-authorization']:p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--packet',help='Optional single packet; omit to run this frozen bundle with three workers')
     p.add_argument('--workers',type=int,choices=[1,2,3],default=3)
-    p.add_argument('--model',required=True);p.add_argument('--effort',required=True)
+    p.add_argument('--model');p.add_argument('--effort')
     p.add_argument('--service-tier',choices=['default','fast','priority'],default='default')
     p.add_argument('--attempt-name',default='authorized-01');args=p.parse_args()
     workflow.m.require(Path(args.attempt_name).name==args.attempt_name and args.attempt_name not in {'','.','..'},'Attempt must be one directory name')
     authorization=workflow.m.read(args.settings_authorization)
+    execution_policy.bind_args(args, authorization)
     if args.packet:print(execute(args.bundle,args.packet,args.calls,args,authorization))
     else:
         if workflow.m.read(args.bundle/'context.json').get('delivery_compact'):

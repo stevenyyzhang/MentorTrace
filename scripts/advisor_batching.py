@@ -628,8 +628,14 @@ if __name__ == '__main__':
     import mentortrace_v1 as m
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run', type=Path, required=True)
-    parser.add_argument('--model', required=True); parser.add_argument('--effort', required=True)
+    parser.add_argument('--model'); parser.add_argument('--effort')
+    parser.add_argument('--settings-authorization', type=Path)
     args = parser.parse_args()
+    if args.settings_authorization:
+        from execution_policy import resolve
+        args.model, args.effort = resolve(m.read(args.settings_authorization), args.model, args.effort)
+    elif not (args.model and args.effort):
+        parser.error('Supply --settings-authorization or both model and effort for offline planning')
     pinned = args.run / 'automatic_capacity.json'
     policy = m.read(pinned) if pinned.exists() else discover(args.model, args.effort)
     m.require((policy['model'], policy['effort']) == (args.model, args.effort), 'Frozen model/effort differs')

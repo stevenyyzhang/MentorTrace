@@ -14,7 +14,7 @@ from pathlib import Path
 import codex_adapter
 import mentortrace_v1 as mentortrace
 import normalize_stage_response
-from execution_policy import validate_authorization
+from execution_policy import bind_args, validate_authorization
 
 
 def capacity_preflight(request, context_window, output_reserve, image_token_reserve, safety_margin):
@@ -265,8 +265,8 @@ def main():
     parser.add_argument("--stage", help="Stage ID (expert/editor aliases supported); independent Advisor batches may be prefetched")
     parser.add_argument("--attempt-name", default="codex-authorized",
                         help="New transport folder for a reconciled failed network attempt")
-    parser.add_argument("--model", default="gpt-6-sol")
-    parser.add_argument("--effort", default="xhigh")
+    parser.add_argument("--model")
+    parser.add_argument("--effort")
     parser.add_argument('--service-tier', choices=['default', 'fast', 'priority'], default='default')
     parser.add_argument('--settings-authorization', type=Path, required=True,
                         help='Recorded explicit human model/effort/tier choice; Fast additionally acknowledges usage')
@@ -285,6 +285,7 @@ def main():
     mentortrace.require(Path(args.attempt_name).name == args.attempt_name and
                         args.attempt_name not in {'.', '..', ''}, 'Attempt name must be a single directory name')
     authorization = mentortrace.read(args.settings_authorization)
+    bind_args(args, authorization)
     authorization_sha = validate_authorization(authorization, args.model, args.effort, args.service_tier)
     mentortrace.require(sum(bool(v) for v in [args.prefetch_advisor, args.parallel_initial, args.stage]) <= 1,
                         'Choose --stage, --parallel-initial or --prefetch-advisor')

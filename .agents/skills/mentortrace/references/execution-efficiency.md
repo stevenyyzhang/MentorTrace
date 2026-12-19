@@ -93,17 +93,17 @@ Request `service_tier=default` explicitly. Fast/priority needs an explicit human
 
 The distributed transports require a local settings-authorization record with `authorized_by: "user"`, the exact `user_statement`, and exact `model`, `reasoning_effort`, `service_tier`. Fast/priority additionally requires `accepts_additional_usage: true`. The record documents an already explicit human authorization; an agent must not create it from an ambiguous request or self-authorize. A CLI option alone is not evidence of a human instruction. The validator checks structured exact settings; it does not classify prose, authenticate a human or make invented authorization legitimate. These private records must not be packaged in a release.
 
-Example after the user explicitly chooses the settings:
+### Parent settings
 
-```json
-{
-  "authorized_by": "user",
-  "user_statement": "Use gpt-6-sol with xhigh reasoning and Standard service.",
-  "model": "gpt-6-sol",
-  "reasoning_effort": "xhigh",
-  "service_tier": "default"
-}
+At new-run creation the host agent obtains the live parent model ID and reasoning effort from the active session. An explicit instruction to inherit both settings authorizes the pair for that run. Keep the exact instruction in a private UTF-8 file outside the distribution. After confirming that the instruction applies, the host runs this local command once, substituting the actual values.
+
+```sh
+python scripts/execution_policy.py --parent-model MODEL --parent-effort EFFORT --statement-file INSTRUCTION.txt --output AUTH.json
 ```
+
+The command records provenance and Standard service. It refuses to overwrite a file. It cannot inspect the parent session or authorize manuscript transmission. Use a different private output path for each new run. On resume, reuse the original file. Missing live settings block new submissions. Never copy model settings from examples, a machine profile or a previous review.
+
+All CLI stages accept the same `--settings-authorization AUTH.json`. Omit model and effort flags. Explicit flags must agree with the record. The Responses adapter inherits the same pair when its model and effort fields are null. A conflicting model, effort or non-Standard tier fails before transmission. Separately authorized legacy settings remain readable.
 
 Pass `--settings-authorization AUTH.json` to the CLI stage runner. The optional Responses adapter takes the same record in `settings_authorization`. Existing live-call enable/disclosure requirements remain. Settings remain pinned within a frozen run; explicitly authorized changes use a new run/version, preserving previous artifacts. Record requested settings and actual returned service tier when available; a Fast request does not prove actual service or speed. Isolated transports may ignore host config, so enforce these settings in their invocation, not only in AGENTS.md.
 

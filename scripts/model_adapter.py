@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from urllib import error, request
 import mentortrace_v1 as m
-from execution_policy import validate_authorization
+from execution_policy import resolve, validate_authorization
 
 def post(path, payload):
     key = os.environ.get('OPENAI_API_KEY')
@@ -17,9 +17,14 @@ def post(path, payload):
     with request.urlopen(req, timeout=60) as response:
         return json.load(response)
 
+def resolved_settings(settings):
+    model, effort = resolve(settings.get('settings_authorization'), settings.get('model'),
+                            settings.get('reasoning_effort'), settings.get('service_tier', 'default'))
+    return dict(settings, model=model, reasoning_effort=effort)
+
+
 def make_payload(run, req, settings):
-    validate_authorization(settings.get('settings_authorization'), settings.get('model'),
-                           settings.get('reasoning_effort'), settings.get('service_tier', 'default'))
+    settings = resolved_settings(settings)
     m.require(isinstance(settings.get('model'), str) and settings['model'], 'Set an explicit model')
     m.require(isinstance(settings.get('max_output_tokens'), int) and settings['max_output_tokens'] > 0, 'Set output budget')
     m.require(isinstance(settings.get('context_window'), int) and settings['context_window'] > settings['max_output_tokens'], 'Set verified model context limit')
@@ -36,6 +41,7 @@ def make_payload(run, req, settings):
 def run_one(run, settings, *, project, sender=post):
     m.require(project.get('model_calls_enabled') is True and settings.get('enabled') is True,
               'Live model calls are disabled; no request was sent')
+    settings = resolved_settings(settings)
     run = Path(run).resolve()
     m.require(str(run) not in [str(Path(p).resolve()) for p in project.get('paused_run_paths', [])], 'This run is paused')
     req = m.next_request(run)

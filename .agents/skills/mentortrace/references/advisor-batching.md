@@ -27,7 +27,7 @@ This changes placement only, never source content or association judgments.
    and `advisor_batching.plan_run` finalize every Advisor packet before objects,
    Reader, Expert, Advisor or Editor review. No manual capacity numbers are needed.
    Omit the legacy `--context-window`, `--output-reserve`, `--image-token-reserve`
-   flags. Keep the usual `--model`, `--effort`, `--settings-authorization` arguments.
+   flags. Pass `--settings-authorization AUTH.json` for the inherited settings.
 4. The planner validates `inputs/advisor_plan.json`: complete source/use coverage,
    fixed-group ownership, packet count, full prompt size, capacity and workload reservations.
    Only after all packets fit both limits may the ordinary review sequence continue.
@@ -37,7 +37,7 @@ This changes placement only, never source content or association judgments.
    Read model metadata locally without a separate planning confirmation; host
    permissions and authorization for the actual model calls still apply.
 
-`advisor_batching.py --run RUN --model MODEL --effort EFFORT` can prepare the same
+`advisor_batching.py --run RUN --settings-authorization AUTH.json` can prepare the same
 plan without submitting a model request, before any review stage is prepared.
 Existing frozen v1.1 runs keep their original behavior; never rewrite completed
 or uncertain calls to migrate them. Use a new run for the new protocol.

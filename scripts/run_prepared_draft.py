@@ -7,7 +7,7 @@ import draft_capacity
 import codex_adapter
 import run_authorized_stage as runner
 import writing_transfer as writing
-from execution_policy import validate_authorization
+from execution_policy import bind_args, validate_authorization
 
 
 def execute(folder,args,authorization):
@@ -95,11 +95,13 @@ def execute(folder,args,authorization):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--draft',type=Path,required=True);p.add_argument('--settings-authorization',type=Path,required=True)
-    p.add_argument('--model',required=True);p.add_argument('--effort',required=True)
+    p.add_argument('--model');p.add_argument('--effort')
     p.add_argument('--service-tier',choices=['default','fast','priority'],default='default')
     p.add_argument('--attempt-name',default='authorized-01');args=p.parse_args()
     m.require(Path(args.attempt_name).name==args.attempt_name and args.attempt_name not in {'','.','..'},'Invalid attempt name')
-    print(execute(args.draft,args,m.read(args.settings_authorization)))
+    authorization = m.read(args.settings_authorization)
+    bind_args(args, authorization)
+    print(execute(args.draft,args,authorization))
 
 
 if __name__=='__main__':main()

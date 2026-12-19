@@ -29,7 +29,7 @@ writing evidence, including complete Expression sources. Submit single or split
 prepared drafts through:
 
 ```text
-python scripts/run_prepared_draft.py --draft DRAFT --model MODEL --effort EFFORT --service-tier default --settings-authorization AUTH.json
+python scripts/run_prepared_draft.py --draft DRAFT --settings-authorization AUTH.json
 ```
 
 Use existing authorized settings; no batching confirmation is needed. Assembly

@@ -72,7 +72,7 @@ judgments. Do not add another initial-execution call or repeat this decompositio
 in a separate later A pass. An unattempted check is not an author error.
 
 For actual authorized submission, `run_review_packet.py --bundle SOURCE --calls CALLS
---model MODEL --effort EFFORT --service-tier default --settings-authorization AUTH`
+--settings-authorization AUTH`
 defaults to three isolated workers for all packets in this frozen source bundle.
 Use `--workers 1` or `2` for constrained transports; `--packet source-001` retains
 explicit single-packet execution. Use the same pinned settings and reserves.

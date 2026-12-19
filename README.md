@@ -11,6 +11,7 @@ The current implementation runs as a **Codex skill with a Python workflow** and 
 
 ## Changes from 1.2.0 to 1.3.0
 
+- New review subagents inherit the active parent model and reasoning effort once per run, with Standard service. The host supplies [the live settings](.agents/skills/mentortrace/references/execution-efficiency.md#parent-settings). Resumed runs keep their recorded settings.
 - Draft preparation reads the Expression corpus once per current-format packet. A term and Concern index narrows the search while preserving candidate scores, tie order and source links.
 - Bilingual drafting instructions ask the model to check comparisons, units, uncertainty and causal claims against the manuscript. Missing results call for specific author questions.
 - Run `python tests/test_routing.py` for offline regression checks. Add `--benchmark` to time five packet builds using 100 synthetic targets and one optional suggestion. This measures local preparation only. Model quality and end-to-end latency remain untested.

@@ -9,9 +9,10 @@ import sys
 import time
 from pathlib import Path
 import mentortrace_v1 as m
-from execution_policy import validate_authorization
+from execution_policy import resolve, validate_authorization
 
-def invoke(folder,prompt,images=(),*,model='gpt-6-sol',reasoning_effort='xhigh',service_tier='default',settings_authorization=None,transport='default',timeout_seconds=1800,context_window=None):
+def invoke(folder,prompt,images=(),*,model=None,reasoning_effort=None,service_tier='default',settings_authorization=None,transport='default',timeout_seconds=1800,context_window=None):
+ model,reasoning_effort=resolve(settings_authorization,model,reasoning_effort,service_tier)
  authorization_sha256=validate_authorization(settings_authorization,model,reasoning_effort,service_tier)
  folder=Path(folder).resolve();folder.mkdir(parents=True,exist_ok=True)
  m.require(not (folder/'START.json').exists(),'Existing attempt; inspect before rerun')
