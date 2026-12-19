@@ -3,6 +3,7 @@
 Recorded matches are candidates, never defects or certified mentor preferences.
 """
 import argparse
+from functools import cached_property
 import hashlib
 import json
 import re
@@ -182,18 +183,56 @@ def tokens(text):
     return set(re.findall(r'[a-z][a-z0-9_]{2,}', text.lower()))-stop
 
 
+def _task_terms(records):
+    return {r['id']: tokens(' '.join([r['section_task'], r['changed_relationship']] + r['retrieval_terms']))
+            for r in records}
+
+
+class ExpressionLibrary:
+    """One packet's source bytes and matching overlay. Never shared across runs."""
+
+    def __init__(self, library):
+        self.path = Path(library)
+        data = (self.path / 'records.json').read_bytes()
+        self.records = json.loads(data.decode('utf-8-sig'))
+        self.digest = hashlib.sha256(data).hexdigest()
+        self.by_id = {r['id']: r for r in self.records}
+        require(len(self.by_id) == len(self.records), 'Duplicate Expression ID')
+        self.manifest = read(self.path / 'manifest.json')
+        overlay = self.path.parent / 'expression_concern_links.json'
+        self.historical = set()
+        if overlay.exists():
+            table = read(overlay)
+            require(self.digest == table['corpus_sha256']['corpus/advisor-expression-v1/records.json'],
+                    'Frozen relation overlay differs from Expression source')
+            self.historical = {(r['expression_id'], r['concern_id']) for r in table['links']
+                               if r['kind'] == 'historical'}
+
+    @cached_property
+    def terms(self):
+        return _task_terms(self.records)
+
+    def active_links(self, records):
+        if not self.historical:
+            return records
+        return [{**r, 'concern_ids': [c for c in r['concern_ids']
+                 if (r['id'], c) not in self.historical]} for r in records]
+
+
 def route(library, tasks, batches, top_k=3):
-    records = read(Path(library)/'records.json')
+    records = library.records if isinstance(library, ExpressionLibrary) else read(Path(library)/'records.json')
     require(batches and top_k > 0, 'Expression route requires Advisor batches and capacity')
     assignments = {stage:{'task_ids':[], 'record_ids':[], 'candidates':[]} for stage in batches}
     stages = list(batches)
+    by_id = library.by_id if isinstance(library, ExpressionLibrary) else {r['id']: r for r in records}
+    terms_by_id = library.terms if isinstance(library, ExpressionLibrary) else _task_terms(records)
     for i, task in enumerate(tasks):
         stage = stages[i % len(stages)]
         assignments[stage]['task_ids'].append(task['id'])
         query = tokens(' '.join([task['section_task'],task['rhetorical_relation']]+task['retrieval_terms']))
         ranked = []
         for record in records:
-            terms = tokens(' '.join([record['section_task'],record['changed_relationship']]+record['retrieval_terms']))
+            terms = terms_by_id[record['id']]
             overlap = sorted(query & terms)
             if overlap:
                 ranked.append({'record_id':record['id'], 'task_id':task['id'], 'score':len(overlap),
@@ -212,7 +251,6 @@ def route(library, tasks, batches, top_k=3):
                 assignments[stage]['candidates'].append({'record_id':record['id'], 'concern_ids':links,
                                                         'selected':True,'basis':'linked_concern'})
         assignments[stage]['record_ids'] = sorted(set(assignments[stage]['record_ids']))
-        by_id={r['id']:r for r in records}
         supplied=set(assignments[stage]['record_ids'])
         pending=sorted(supplied,reverse=True)
         while pending:
@@ -246,31 +284,21 @@ def admitted_closure(by_id, wanted):
     return supplied
 
 
-def frozen_active_links(library, records):
-    """Apply only the new run's frozen overlay to derived views, never original files."""
-    library=Path(library); overlay=library.parent/'expression_concern_links.json'
-    if not overlay.exists():return records
-    table=read(overlay)
-    require(sha(library/'records.json')==table['corpus_sha256']['corpus/advisor-expression-v1/records.json'],
-            'Frozen relation overlay differs from Expression source')
-    historical={(r['expression_id'],r['concern_id']) for r in table['links'] if r['kind']=='historical'}
-    return [{**r,'concern_ids':[c for c in r['concern_ids'] if (r['id'],c) not in historical]} for r in records]
-
-
 def view(library, wanted):
-    available=read(Path(library)/'records.json')
-    supplied=admitted_closure({r['id']:r for r in available},wanted)
-    records = [r for r in available if r['id'] in supplied]
+    source = library if isinstance(library, ExpressionLibrary) else ExpressionLibrary(library)
+    library = source.path
+    supplied = admitted_closure(source.by_id, wanted)
+    records = [r for r in source.records if r['id'] in supplied]
     import public_expression as public
-    if read(Path(library)/'manifest.json').get('role') in public.ROLES:
+    if source.manifest.get('role') in public.ROLES:
         public.check_records(records)
-        return {'records':frozen_active_links(library,[public.project(r) for r in records]), 'episodes':[],
+        return {'records':source.active_links([public.project(r) for r in records]), 'episodes':[],
                 'source_format':public.FORMAT,
                 'limits':'Minimized examples and conditional analysis only; private original pages and mapping are not available.'}
     episode_ids = {eid for r in records for eid in r['episode_ids']+r.get('context_episode_ids',[])}
     episodes = [{k:v for k,v in e.items() if k not in {'source_path','image_path'}}
                 for e in read(Path(library)/'episodes.json') if e['id'] in episode_ids]
-    if read(Path(library)/'manifest.json').get('expression_episode_projection') == 2:
+    if source.manifest.get('expression_episode_projection') == 2:
         # Derived labels leave the frozen records and their actual quotations intact.
         labeled=[]
         for record in records:

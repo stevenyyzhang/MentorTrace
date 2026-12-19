@@ -1,6 +1,6 @@
 # MentorTrace
 
-Version: [v1.2.0](VERSION)
+Version: [v1.3.0](VERSION)
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
@@ -8,6 +8,12 @@ Version: [v1.2.0](VERSION)
 MentorTrace derives judgment patterns from an academic supervisor's actual comments and successive manuscript revisions, and draws on published papers that supervisor considers well written to help authors identify problems in a new manuscript's argument, technical support, organization and expression. During review, it follows the manuscript's argument chains, technical relationships and revision cues, continually asking whether explanations are sufficient, whether arguments are complete, and whether conclusions are supported by evidence. Each review comment identifies the relevant manuscript passage, explains the issue and its basis, and provides concrete revision suggestions. The results are organized into bilingual English–Chinese Markdown and PDF reports.
 
 The current implementation runs as a **Codex skill with a Python workflow** and accepts **PDF manuscripts**. **LaTeX source input and output** are planned. It produces revision guidance and reports; automatically applying changes to the manuscript is not yet integrated.
+
+## Changes from 1.2.0 to 1.3.0
+
+- Draft preparation reads the Expression corpus once per current-format packet. A term and Concern index narrows the search while preserving candidate scores, tie order and source links.
+- Bilingual drafting instructions ask the model to check comparisons, units, uncertainty and causal claims against the manuscript. Missing results call for specific author questions.
+- Run `python tests/test_routing.py` for offline regression checks. Add `--benchmark` to time five packet builds using 100 synthetic targets and one optional suggestion. This measures local preparation only. Model quality and end-to-end latency remain untested.
 
 ## Changes from 1.1.0 to 1.2.0
 
@@ -39,7 +45,7 @@ The current implementation runs as a **Codex skill with a Python workflow** and 
 Ask Codex to download the repository and prepare the environment:
 
 ```text
-Download the complete MentorTrace v1.2.0 repository or release package from https://github.com/stevenyyzhang/MentorTrace locally, verify VERSION, configure its required dependencies, check the environment, and tell me which repository directory to open in Codex.
+Download the complete MentorTrace v1.3.0 repository or release package from https://github.com/stevenyyzhang/MentorTrace locally, verify VERSION, configure its required dependencies, check the environment, and tell me which repository directory to open in Codex.
 ```
 
 Once setup is ready, open the downloaded repository root in Codex, place your PDF in a local `workspaces/` directory, and use the review prompt below. See [Dependencies and execution guide](#dependencies-and-execution-guide) for dependencies and model access.
@@ -111,7 +117,7 @@ Arrows before review show data dependencies, not launch order. After prerequisit
 | Advisor | Full manuscript, Concern requirements and relevant Expression examples | Independently check historical concerns and applicable wording or paragraph operations; retain only suggestions supported by the new manuscript. |
 | Editor | Full manuscript, text units to inspect | Check language, notation, terminology consistency and formatting. |
 
-Models perform all four review lanes. Historical concerns and paper cases guide the questions; every final finding still needs specific evidence from the new manuscript. In v1.2.0, source requirements and execution are checked together after initial freeze, followed by consolidation, verification and drafting. Frozen reports receive combined coverage, facts, conditions, bilingual and expression-realization checks. Tools check source hashes, accounting and exact excerpts; they do not certify scientific correctness. These changes still need controlled manuscript replay. See the [execution guide](.agents/skills/mentortrace/references/execution.md) for details.
+Models perform all four review lanes. Historical concerns and paper cases guide the questions; every final finding still needs specific evidence from the new manuscript. In v1.3.0, source requirements and execution are checked together after initial freeze, followed by consolidation, verification and drafting. Frozen reports receive combined coverage, facts, conditions, bilingual and expression-realization checks. Tools check source hashes, accounting and exact excerpts; they do not certify scientific correctness. These changes still need controlled manuscript replay. See the [execution guide](.agents/skills/mentortrace/references/execution.md) for details.
 
 ## Report contents
 

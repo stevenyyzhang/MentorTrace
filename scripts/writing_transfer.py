@@ -259,36 +259,38 @@ def packet(run, workflow=None):
     if protocol.get('expression_version'):
         import expression_runtime as expression
         result['expression_version']=1
+        library = expression.ExpressionLibrary(run/'inputs/expression')
+        concerns_by_target = {}
+        for row in raw_sources:
+            for target in row['final_ids']:
+                concerns_by_target.setdefault(target, set()).update(row['advisor_card_ids'])
         draft_links=[]
         if protocol['expression_mode']=='draft_only':
             for item in final['findings']+final.get('organization_suggestions',[]):
                 if item.get('finding_type')=='surface':continue
-                linked=[r for r in raw_sources if item['id'] in r['final_ids']]
-                cids=sorted({c for r in linked for c in r['advisor_card_ids']})
+                cids=sorted(concerns_by_target.get(item['id'], ()))
                 task={'id':item['id'],'section_task':'verified passage repair',
                       'rhetorical_relation':' '.join(str(item.get(k,'')) for k in ['relation','gap','closure_goal','current_order','proposed_order']),
                       'retrieval_terms':[]}
-                retrieval=expression.route(run/'inputs/expression',[task],{'draft':cids})
+                retrieval=expression.route(library,[task],{'draft':cids})
                 eids=retrieval['assignments']['draft']['record_ids']
                 used_expressions.update(eids)
                 draft_links.append({'verified_id':item['id'],'expression_ids':eids,'retrieval':retrieval,
                                     'scope':'post-freeze drafting retrieval; not original discovery'})
         result['draft_expression_links']=draft_links
-        result['expression_sources']=expression.view(run/'inputs/expression',used_expressions)
-        if read(run/'inputs/expression/manifest.json').get('expression_realization'):
+        if library.manifest.get('expression_realization'):
             import expression_realization as realization
             route_items=final['findings']+final.get('organization_suggestions',[])
             if protocol.get('expression_routing',1)>=2:
                 route_items += [{**c,'id':c['candidate_id']} for c in final.get('candidate_reviews',[])
                                 if c.get('status') in {'optional','author_confirmation'}]
-            concern_links={item['id']:sorted({cid for row in raw_sources if item['id'] in row['final_ids']
-                                              for cid in row['advisor_card_ids']}) for item in route_items}
-            language_links=realization.route(run/'inputs/expression',route_items,
-                version=protocol.get('expression_routing',1),concern_links=concern_links)
+            version = protocol.get('expression_routing', 1)
+            language_links = realization.route(library if version >= 2 else library.path, route_items,
+                version=version, concern_links=concerns_by_target)
             result['draft_expression_links']+=language_links
             used_expressions.update(eid for link in language_links for eid in link['expression_ids'])
-            result['expression_sources']=expression.view(run/'inputs/expression',used_expressions)
             result['expression_realization']=1
+        result['expression_sources']=expression.view(library, used_expressions)
     return result
 
 
@@ -342,7 +344,13 @@ features actually supported for that target and source genre; no forced phrase c
 A transfer's declared contribution is not proof of actual realization in final prose:
 record the actual operation used and verify it in the delivered passage. Preserve each
 independently justified requirement when coordinating actions. Target-only drafting
-remains valid where no source expression is suitable.\n'''
+remains valid where no source expression is suitable.
+Before delivering a replacement, compare its claim to the cited passage in both
+languages. Preserve the population, comparator, units, uncertainty and direction
+of effect where relevant. Keep association distinct from causation. If a repair
+needs an unreported result, ask the author for that specific result and give a
+bounded wording option supported by the available evidence. Do not fill the gap
+with a number, mechanism or citation from a writing example.\n'''
     return result
 
 
